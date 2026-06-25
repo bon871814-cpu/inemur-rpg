@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>いねむーRPG</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Title Screen -->
+        <div id="screen-title" class="screen active">
+            <h1 class="glitch" data-text="いねむーRPG">いねむーRPG</h1>
+            <p class="subtitle">能力を組み合わせて、自分だけの戦い方を作るRPG</p>
+            <div style="display:flex; gap:15px;">
+                <button class="btn btn-primary" onclick="app.startGame(false)">NEW GAME</button>
+                <button id="btn-continue" class="btn btn-secondary" onclick="app.startGame(true)" style="display:none;">CONTINUE</button>
+            </div>
+        </div>
+
+        <!-- Exploration Screen -->
+        <div id="screen-explore" class="screen">
+            <div class="header">
+                <h2>現在地: <span id="location-name">正門</span></h2>
+                <div class="player-mini-status">
+                    <span id="mini-lv">Lv: 1</span> | <span id="mini-hp">HP: 300/300</span>
+                </div>
+            </div>
+            
+            <div class="explore-content">
+                <div class="status-panel glass">
+                    <h3>ステータス</h3>
+                    <p>レベル: <span id="st-lv">1</span></p>
+                    <p>HP: <span id="st-hp">300</span> / <span id="st-maxhp">300</span></p>
+                    <p>攻撃力: <span id="st-atk">40</span></p>
+                    <p>防御力: <span id="st-def">0</span>%</p>
+                    <p>EXP: <span id="st-exp">0</span> / <span id="st-req">100</span></p>
+                    <p>所持金: <span id="st-money">0</span>円</p>
+                    <button class="btn btn-secondary" onclick="app.showMenu()" style="margin-top:10px;">能力セットアップ</button>
+                </div>
+
+                <div class="map-panel glass" style="display: flex; flex-direction: column; align-items: center;">
+                    <div style="display: flex; justify-content: space-between; width: 100%; margin-bottom: 10px;">
+                        <h3 id="location-name-display" style="margin:0;">場所: 1階</h3>
+                        <p style="margin:0; font-size: 0.9em; color: #aaa;">十字キー移動 / Enter・Zで調べる</p>
+                    </div>
+                    <canvas id="game-canvas" width="640" height="480" style="background: #000; border: 2px solid var(--glass-border); border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.5);"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Screen (Setup Abilities / Quests) -->
+        <div id="screen-menu" class="screen">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 id="menu-title">メニュー</h2>
+                <button class="btn btn-secondary" onclick="app.saveGame()">セーブ</button>
+            </div>
+
+            <!-- タブ切り替え -->
+            <div class="menu-tabs">
+                <button id="tab-ability" class="tab-btn active" onclick="app.switchMenuTab('ability')">⚡ 能力</button>
+                <button id="tab-quest" class="tab-btn" onclick="app.switchMenuTab('quest')">📋 クエスト</button>
+            </div>
+
+            <!-- 能力タブ -->
+            <div id="tab-content-ability" class="menu-content">
+                <div class="slots-panel glass">
+                    <h3>装備中の能力 (スロット: <span id="used-slots">0</span>/<span id="max-slots">1</span>)</h3>
+                    <div id="equipped-list" class="ability-list">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+                <div class="inventory-panel glass">
+                    <h3>所持能力</h3>
+                    <div id="unlocked-list" class="ability-list">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- クエストタブ -->
+            <div id="tab-content-quest" class="menu-content" style="display:none;">
+                <div class="glass" style="padding:15px;">
+                    <h3 style="margin-bottom:12px;">📋 クエスト一覧</h3>
+                    <div id="quest-list" class="ability-list">
+                        <!-- JSで生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" style="margin-top:20px;" onclick="app.closeMenu()">探索へ戻る</button>
+        </div>
+
+        <!-- Battle Screen -->
+        <div id="screen-battle" class="screen">
+            <div class="battle-arena">
+                <!-- 敵表示 -->
+                <div class="enemy-area">
+                    <div class="enemy-sprite"></div>
+                    <div class="enemy-info glass">
+                        <h3 id="battle-enemy-name">敵の名前</h3>
+                        <div class="hp-bar-container">
+                            <div id="battle-enemy-hp-bar" class="hp-bar enemy-hp"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- プレイヤー表示 -->
+                <div class="player-area">
+                    <div class="player-info glass">
+                        <h3>Player Lv.<span id="battle-player-lv">1</span></h3>
+                        <p>HP: <span id="battle-player-hp">300</span> / <span id="battle-player-maxhp">300</span></p>
+                        <div class="hp-bar-container">
+                            <div id="battle-player-hp-bar" class="hp-bar player-hp"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="battle-ui">
+                <div class="combat-log glass" id="combat-log">
+                    <!-- ログ -->
+                </div>
+                <div class="command-panel glass">
+                    <div class="command-grid" id="battle-commands">
+                        <!-- コマンドが動的に入る -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Result Overlay -->
+        <div id="overlay-result" class="overlay hidden">
+            <div class="result-box glass">
+                <h2 id="result-title">戦闘終了</h2>
+                <p id="result-desc"></p>
+                <button class="btn btn-primary" onclick="app.closeResult()">閉じる</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js?v=8"></script>
+    <script src="js/state.js?v=8"></script>
+    <script src="js/battle.js?v=8"></script>
+    <script src="js/map.js?v=8"></script>
+    <script src="js/main.js?v=8"></script>
+</body>
+</html>
